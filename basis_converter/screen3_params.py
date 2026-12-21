@@ -24,6 +24,12 @@ import tkinter as tk
 from tkinter import ttk
 
 from base_screen import BaseScreen
+from core.formats import SYNTHETIC_DATA_GENERATORS
+
+# Tool ids for which the 'synthetic_only' PARAMS entries below should be
+# shown (e.g. vendor, centerFreq — meaningless outside MRS-Sim / other
+# synthetic-data-generator output).
+SYNTHETIC_TOOL_IDS = {t['id'] for t in SYNTHETIC_DATA_GENERATORS}
 
 
 ############## Parameter definitions #############
@@ -65,6 +71,24 @@ PARAMS = [
         'tier'   : 'optional',
         'choices': ['unedited', 'sLASER', 'PRESS', 'STEAM',
                     'LASER', 'MEGA-PRESS', 'MEGA-sLASER'],
+    },
+    {
+        'key'    : 'vendor',
+        'label'  : 'Scanner Vendor',
+        'unit'   : '',
+        'default': 'unspecified',
+        'desc'   : 'What vendor is the pulse sequence designed for? Only important for Synthetic Data Generators.',
+        'tier'   : 'optional',
+        'synthetic_only': True,
+    },
+    {
+        'key'    : 'centerFreq',
+        'label'  : 'Center Frequency',
+        'unit'   : 'ppm',
+        'default': '0.0',
+        'desc'   : 'If already known, what center frequency will be used for generating your synthetic data?',
+        'tier'   : 'optional',
+        'synthetic_only': True,
     },
 ]
 
@@ -132,12 +156,18 @@ class Screen3Params(BaseScreen):
             fg="#374151"
         ).pack(side="left")
 
+        # Only show synthetic-data-generator-only params (vendor, centerFreq)
+        # when the selected output tool is one of SYNTHETIC_DATA_GENERATORS.
+        is_synthetic  = self.state.get('output_tool_id') in SYNTHETIC_TOOL_IDS
+        visible_params = [p for p in PARAMS
+                          if not p.get('synthetic_only') or is_synthetic]
+
         # Determine which params to show
         required_params = []
         optional_params = []
         derived_params  = []
 
-        for p in PARAMS:
+        for p in visible_params:
             key = p['key']
             # Already in core and not in missing → derived / already known
             if key in core and core[key] and key not in missing:
