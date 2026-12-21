@@ -11,7 +11,7 @@ import os
 
 
 def write_basis(basis_list, tool_id, out_fmt, outdir, te=None, seq=None, add_mm=False,
-                progress=None):
+                progress=None, mrssim_config=None):
     """
     Write basis functions using the appropriate writer.
 
@@ -27,6 +27,8 @@ def write_basis(basis_list, tool_id, out_fmt, outdir, te=None, seq=None, add_mm=
     add_mm     : bool, Osprey only: add Osprey's MM and lipids, as fit_makeBasis's addMMFlag
     progress   : callable or None, VeSPA, GAVA, MIDAS, PyAMARES and OXSA only: progress(text, sub)
                  as each metabolite's lines are fitted (screen 4 lists them as steps)
+    mrssim_config : dict or None, MRS-Sim only: header fields the basis set does not carry
+                 (centerFreq, B0, vendor, basis_set_software), as writers.write_mrssim takes them
 
     Returns
     -------
@@ -117,6 +119,14 @@ def write_basis(basis_list, tool_id, out_fmt, outdir, te=None, seq=None, add_mm=
     if tool_id == 'mrscloud':
         from writers.write_mrscloud import write_mrscloud_folder
         return write_mrscloud_folder(basis_list, outdir)
+
+    if tool_id == 'mrssim':
+        from writers.write_mrssim import write_mrssim
+        out_file = os.path.join(outdir, 'basis_mrssim.mat')
+        config = {'TE': stated_te, 'pulse_sequence': seq}
+        config.update({k: v for k, v in (mrssim_config or {}).items() if v is not None})
+        write_mrssim(basis_list, out_file, config=config)
+        return [out_file]
 
     if tool_id in ('fida', 'fida_fit', 'spinach'):
         from writers.write_fida import write_fida_folder

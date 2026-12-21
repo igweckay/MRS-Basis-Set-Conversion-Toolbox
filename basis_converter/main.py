@@ -34,7 +34,11 @@ class App(tk.Tk):
 
         self.title("Basis Set Converter")
         self.resizable(True, True)
-        self.minsize(700, 500)
+        # 855 px is the measured minimum height for screen2 (output tool
+        # selection) to show all four tool sections — including the
+        # Synthetic data generators section — without vertical scrolling.
+        self.minsize(700, 855)
+        self.geometry("700x855")
 
         # Shared state dict — passed to every screen
         self.state = {}

@@ -2034,3 +2034,17 @@ def test_each_priors_file_names_the_functions_it_found_no_lines_for(tmp_path):
         text = open(written[0]).read()
         assert 'Cr391' in text and ('No lines found for: Cr391' in text or
                                     'Cr391: no lines found' in text), tool
+
+
+def test_mrs_sim_gets_its_header_from_the_set_and_the_fields_given(tmp_path):
+    import scipy.io as sio
+    written = write_basis(_jmrui(), 'mrssim', 'default', str(tmp_path), te=35, seq='PRESS',
+                          mrssim_config={'vendor': 'Siemens', 'centerFreq': 4.65, 'B0': None})
+
+    assert [os.path.basename(p) for p in written] == ['basis_mrssim.mat']
+    mat = sio.loadmat(written[0], squeeze_me=True)
+    header = mat['header']
+    assert float(header['TE']) == 35 and str(header['pulse_sequence']) == 'PRESS'
+    assert str(header['vendor']) == 'Siemens' and float(header['centerFreq']) == 4.65
+    assert abs(float(header['B0']) - float(header['carrier_frequency']) / 42.577) < 1e-9
+    assert set(mat['metabolites'].dtype.names) == {'naa', 'cr391'}

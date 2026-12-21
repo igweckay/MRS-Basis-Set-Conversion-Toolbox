@@ -215,4 +215,9 @@ PEAK_FITTING_TOOLS = [
     {'id': 'oxsa',     'name': 'OXSA',     'ext': '.m priors',    'dimmed': False, 'formats': []},
 ]
 
-ALL_TOOLS = FITTING_TOOLS + GENERATOR_TOOLS + PEAK_FITTING_TOOLS
+# Synthetic data generators: take a basis set to simulate spectra, rather than fit them
+SYNTHETIC_DATA_GENERATORS = [
+    {'id': 'mrssim', 'name': 'MRS-Sim', 'ext': '.mat', 'dimmed': False, 'formats': []},
+]
+
+ALL_TOOLS = FITTING_TOOLS + GENERATOR_TOOLS + PEAK_FITTING_TOOLS + SYNTHETIC_DATA_GENERATORS

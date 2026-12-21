@@ -21,7 +21,8 @@ State written by this screen:
 import tkinter as tk
 from tkinter import ttk
 from base_screen import BaseScreen
-from core.formats import FITTING_TOOLS, GENERATOR_TOOLS, PEAK_FITTING_TOOLS
+from core.formats import (FITTING_TOOLS, GENERATOR_TOOLS, PEAK_FITTING_TOOLS,
+                          SYNTHETIC_DATA_GENERATORS)
 
 
 class Screen2Output(BaseScreen):
@@ -82,6 +83,11 @@ class Screen2Output(BaseScreen):
         self._build_section(
             "Peak fitting tools  —  produce prior knowledge, not basis sets",
             PEAK_FITTING_TOOLS
+        )
+        ttk.Separator(self.scroll_frame, orient="horizontal").pack(fill="x", pady=10)
+        self._build_section(
+            "Synthetic data generators  —  for simulating synthetic data, not basis sets",
+            SYNTHETIC_DATA_GENERATORS
         )
 
     def _build_section(self, label, tools):

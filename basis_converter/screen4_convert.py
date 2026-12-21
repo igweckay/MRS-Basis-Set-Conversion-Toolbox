@@ -51,6 +51,11 @@ def open_folder(path):
 
 POLL_MS = 50   # how often the main thread takes the conversion thread's updates
 
+# Detected-format prefixes that name an actual basis-generation (simulator)
+# tool, as opposed to a fitting/quantification tool that merely reads the
+# format. Used by _mrssim_config() to guess basis_set_software.
+GENERATOR_FORMAT_SOFTWARE = {'MARSS', 'FID-A', 'MRSCloud', 'SpinWizard', 'GAVA'}
+
 
 class Screen4Convert(BaseScreen):
 
@@ -463,7 +468,41 @@ class Screen4Convert(BaseScreen):
         seq = self.state.get('core', {}).get('seq') or \
               self.state.get('params', {}).get('seq')
         return write_basis(basis_list, tool_id, out_fmt, outdir, te=te, seq=seq,
-                           add_mm=self.state.get('add_mm', False), progress=self._step)
+                           add_mm=self.state.get('add_mm', False), progress=self._step,
+                           mrssim_config=self._mrssim_config() if tool_id == 'mrssim' else None)
+
+    def _mrssim_config(self):
+        """
+        Build the MRS-Sim header fields the basis set does not carry, for
+        core.write.write_basis(). vendor and centerFreq come from PARAMS in
+        screen3_params.py — whatever the user filled in on screen 3 — merged
+        into state['core'] by Screen3Params._on_convert(); B0 is the one
+        screen 3 derives from sf. basis_set_software is guessed from the
+        detected INPUT format, but only when that format name is itself a
+        basis-generation tool (MARSS, FID-A, MRSCloud, SpinWizard, GAVA) —
+        NOT from state['compatible_tools'], which lists downstream fitting
+        tools compatible with the format and says nothing about what
+        actually simulated the FIDs. TE and the sequence are passed by
+        write_basis() itself.
+        """
+        core   = self.state.get('core', {})
+        params = self.state.get('params', {})
+        fmt    = self.state.get('detected_format', '')
+        fmt_software = fmt.split(' ')[0] if fmt else ''
+
+        def pick(key):
+            for source in (core, params):
+                val = source.get(key)
+                if val is not None:
+                    return val
+            return None
+
+        return {
+            'centerFreq':         pick('centerFreq'),
+            'B0':                 pick('Bo'),
+            'vendor':             pick('vendor'),
+            'basis_set_software': fmt_software if fmt_software in GENERATOR_FORMAT_SOFTWARE else None,
+        }
 
     def _ask_output_folder(self):
         """On the main thread: the folder the user picks, or ~/Desktop/basis_output."""
