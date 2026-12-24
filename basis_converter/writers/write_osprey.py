@@ -57,7 +57,7 @@ NAME_MAP = {
     'Lac'     : 'Lac',
     'ml'      : 'mI',
     'mI'      : 'mI',
-    'MM'      : 'MM',        # a set's composite MM is kept as it is, Osprey's added beside it on request
+    'MM'      : 'MMexp',     # a set's composite MM is kept as it is, Osprey's added beside it on request
     'MM09'    : 'MM09',      # a macromolecule; it takes the place of Osprey's own MM09
     'NAA'     : 'NAA',
     'NAAG'    : 'NAAG',
@@ -90,7 +90,7 @@ MM_LIP_SCALING = {
 
 # Osprey MM/Lip names — used for reordering
 MM_NAMES = {'MM09','MM12','MM14','MM17','MM20',
-            'Lip09','Lip13','Lip20','H2O','MM'}
+            'Lip09','Lip13','Lip20','H2O','MM','MMexp'}
 
 
 ############# Main entry point #############
