@@ -73,7 +73,10 @@ def write_inspector(basis_list, outpath, ppm_calib=CENTRE):
         cell[0] = names[i]
         cell[1] = linewidths[i]
         cell[2] = 0.025
-        cell[3] = fid_matrix[:, i]
+        # a COLUMN [n 1], as INSPECTOR's own basis sets store it. A 1-D slice saves as a
+        # row [1 n], and SP2_LCM_AnaFitFct multiplies the FID by a column weighting
+        # vector: a row there broadcasts into an n x n outer product, and the fit fails.
+        cell[3] = fid_matrix[:, i].reshape(-1, 1)
         cell[4] = np.array([])
         data[i] = cell
 
