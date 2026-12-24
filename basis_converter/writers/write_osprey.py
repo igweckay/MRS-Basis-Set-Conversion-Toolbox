@@ -56,6 +56,7 @@ NAME_MAP = {
     'GSH'     : 'GSH',
     'Lac'     : 'Lac',
     'ml'      : 'mI',
+    'mI'      : 'mI',
     'MM'      : 'MMexp',     # a set's composite MM is kept as it is, Osprey's added beside it on request
     'MM09'    : 'MM09',      # a macromolecule; it takes the place of Osprey's own MM09
     'NAA'     : 'NAA',
