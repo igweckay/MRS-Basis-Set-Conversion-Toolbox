@@ -355,7 +355,7 @@ for outdir, state in zip(sys.argv[1:], ({'core': {'te': 26.0}, 'add_mm': False},
 @pytest.mark.skipif(importlib.util.find_spec('tkinter') is None, reason='no tkinter')
 def test_screen_4_leaves_osprey_macromolecules_out_when_screen_2_says_so(tmp_path):
     """state['add_mm'] False, or no add_mm in the state, is fit_makeBasis's addMMFlag 0: none of
-    Osprey's MM and lipids are added and the set's own MM and MM09 are kept; the H2O BasiC adds
+    Osprey's MM and lipids are added and the set's own MM (written as MMexp) and MM09 are kept; the H2O BasiC adds
     for Osprey's water fit is there either way. With add_mm True, Osprey's are added and the
     set's own MM is still kept."""
     import numpy as np
@@ -370,10 +370,10 @@ def test_screen_4_leaves_osprey_macromolecules_out_when_screen_2_says_so(tmp_pat
         return sorted(str(n) for n in np.ravel(b.name)), b.flags.addedMM
 
     ospreys = {'MM12', 'MM14', 'MM17', 'MM20', 'Lip09', 'Lip13', 'Lip20'}
-    assert written(left_out) == (['Cr', 'H2O', 'MM', 'MM09', 'NAA'], 0)
-    assert written(unset) == (['Cr', 'H2O', 'MM', 'MM09', 'NAA'], 0)
+    assert written(left_out) == (['Cr', 'H2O', 'MM09', 'MMexp', 'NAA'], 0)
+    assert written(unset) == (['Cr', 'H2O', 'MM09', 'MMexp', 'NAA'], 0)
     names, flag = written(added)
-    assert ospreys <= set(names) and {'MM', 'MM09'} <= set(names) and flag == 1
+    assert ospreys <= set(names) and {'MMexp', 'MM09'} <= set(names) and flag == 1
 
 
 SETS_PICKED = """

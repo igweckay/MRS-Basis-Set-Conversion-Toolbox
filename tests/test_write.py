@@ -1570,7 +1570,8 @@ def test_creatine_parts_named_as_lcmodel_keeps_them_are_summed_for_osprey(tmp_pa
 
 
 def test_osprey_macromolecules_can_be_left_out_as_fit_makebasis_leaves_them(tmp_path):
-    """add_mm=False is fit_makeBasis's addMMFlag 0: the set's own MM and MM09 are kept as they are, none
+    """add_mm=False is fit_makeBasis's addMMFlag 0: the set's own MM (written under Osprey's name MMexp) and MM09
+    are kept as they are, none
     of Osprey's MM and lipids are added; the H2O Osprey's water fit takes is still there."""
     import numpy as np
     import scipy.io as sio
@@ -1581,12 +1582,12 @@ def test_osprey_macromolecules_can_be_left_out_as_fit_makebasis_leaves_them(tmp_
     b = sio.loadmat(path, squeeze_me=True, struct_as_record=False)['BASIS']
     names = [str(n) for n in np.ravel(b.name)]
 
-    assert sorted(names) == ['Cr', 'H2O', 'MM', 'MM09', 'NAA'] and b.flags.addedMM == 0
+    assert sorted(names) == ['Cr', 'H2O', 'MM09', 'MMexp', 'NAA'] and b.flags.addedMM == 0
     given = {x['name']: np.asarray(x['fid'])[1:] for x in basis}
     scale = np.vdot(given['NAA'], b.fids[1:, names.index('NAA')]) / np.vdot(given['NAA'], given['NAA'])
-    for name in ('MM', 'MM09'):                                          # unscaled: as NAA is
-        written = b.fids[1:, names.index(name)]
-        assert np.linalg.norm(written - scale * given[name]) < 1e-6 * np.linalg.norm(written), name
+    for given_as, written_as in (('MM', 'MMexp'), ('MM09', 'MM09')):     # unscaled: as NAA is
+        written = b.fids[1:, names.index(written_as)]
+        assert np.linalg.norm(written - scale * given[given_as]) < 1e-6 * np.linalg.norm(written), written_as
 
 
 def test_matlab_structs_state_their_size_as_a_double(tmp_path):
@@ -1699,7 +1700,8 @@ def test_osprey_water_is_left_out_of_other_formats_as_osprey_exports_them(tmp_pa
 
 def test_osprey_additions_are_off_by_default_and_keep_the_set_s_own_mm(tmp_path):
     """A converter writes what it is given: Osprey's MM, lipids and their scaling are added only
-    when asked for (write_basis's add_mm, screen 2's box), and a set's own composite MM is kept
+    when asked for (write_basis's add_mm, screen 2's box), and a set's own composite MM, written
+    under Osprey's name MMexp, is kept
     beside them when they are, where it used to be dropped in their favour."""
     import numpy as np
     import scipy.io as sio
@@ -1713,9 +1715,9 @@ def test_osprey_additions_are_off_by_default_and_keep_the_set_s_own_mm(tmp_path)
         return sorted(str(n) for n in np.ravel(b.name)), int(b.flags.addedMM)
 
     (tmp_path / 'default').mkdir(); (tmp_path / 'added').mkdir()
-    assert written(tmp_path / 'default') == (['Cr', 'H2O', 'MM', 'MM09', 'NAA'], 0)
+    assert written(tmp_path / 'default') == (['Cr', 'H2O', 'MM09', 'MMexp', 'NAA'], 0)
     names, flag = written(tmp_path / 'added', add_mm=True)
-    assert flag == 1 and {'MM', 'MM09', 'MM12', 'MM14', 'MM17', 'MM20', 'Lip09', 'Lip13', 'Lip20'} <= set(names)
+    assert flag == 1 and {'MMexp', 'MM09', 'MM12', 'MM14', 'MM17', 'MM20', 'Lip09', 'Lip13', 'Lip20'} <= set(names)
 
 
 def test_a_set_written_for_osprey_reads_back_as_it_was_given(tmp_path):
