@@ -17,7 +17,8 @@ NIfTI-MRS header JSON extension contains:
     TransmitterFrequency - Larmor frequency in MHz
     EchoTime             - echo time in seconds (convert to ms)
     BasisLinewidth       - linewidth in Hz, a user-defined key BasiC writes
-    ResonantNucleus      - '1H'
+    ResonantNucleus      - the nucleus, e.g. ['1H'] or ['31P']
+    SpecFreqChemShift    - the ppm at 0 Hz (optional; without it, the nucleus' default)
     dim_5, dim_6, dim_7  - dimension labels (e.g. 'DIM_COIL', 'DIM_USER_0')
 
 The metabolite dimension is typically labelled 'DIM_USER_0' or similar.
@@ -31,6 +32,8 @@ Core struct returned per metabolite:
         'n'      : int, number of points
         'name'   : str, metabolite name or 'Metab_01' etc.
         'te'     : float or None, echo time in ms
+        'nucleus': str or None, ResonantNucleus
+        'centerFreq': float or None, SpecFreqChemShift
         'source' : str, path to .nii.gz file
     }
 
@@ -95,6 +98,9 @@ def read_niftimrs(path):
     te   = float(te_s) * 1000.0 if te_s is not None else None
     lw   = meta.get('BasisLinewidth')                        # a user-defined key: Value, Description
     lw   = lw.get('Value') if isinstance(lw, dict) else lw
+    nucleus = meta.get('ResonantNucleus')
+    nucleus = nucleus[0] if isinstance(nucleus, list) and nucleus else nucleus
+    shift   = meta.get('SpecFreqChemShift')
 
     if sw == 0:
         raise RuntimeError(
@@ -148,6 +154,8 @@ def read_niftimrs(path):
             'name'   : name,
             'te'     : te,
             'linewidth': None if lw is None else float(lw),
+            'nucleus': str(nucleus) if nucleus else None,
+            'centerFreq': None if shift is None else float(shift),
             'source' : path,
         })
         _log(f"  Loaded: {name}")

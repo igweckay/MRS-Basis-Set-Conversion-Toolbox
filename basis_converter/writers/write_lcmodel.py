@@ -44,6 +44,11 @@ Writes basis set to LCModel format:
 Key convention (confirmed from step_1_mat_to_raw.py):
     - Imaginary sign is FLIPPED: write [real, -imag]
     - HZPPPM = sf in MHz (do NOT divide by 1e6 — already MHz)
+    - 4.65 ppm at 0 Hz for every nucleus: LCModel reads a basis there whatever PPMCEN is
+      (LCModel.f: jshift = ishift + nint((4.65 - ppmcen) / ppminc_basis)), and TARQUIN and
+      spant's read_basis take 4.65 and ignore ISHIFT. A 31P set is written so, ISHIFT 0, as
+      MRSpecLAB's 31P basis (7T_sim_31P_July15_2017_1.BASIS); its data are fitted with
+      PPMCEN at the data's own centre (0 with PCr on resonance), as its 31P.CONTROL sets it.
 
 Entry points:
     write_lcmodel_raw(core, outpath)            → one .raw file
@@ -63,7 +68,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import CENTRE, fid_at_centre
 
 
 ####################### Main entry point #######################
@@ -123,7 +128,7 @@ def write_lcmodel_raw(core, outpath):
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath), exist_ok=True)
 
-    fid  = fid_at_centre(core)
+    fid  = fid_at_centre(core, CENTRE)
     sf   = float(core['sf'])          # MHz — already correct, do NOT divide
     sw   = float(core['sw'])          # Hz
     n    = len(fid)
@@ -259,7 +264,7 @@ def write_lcmodel_basis(basis_list, outpath,
         ######################## Per-metabolite sections #######################
         for core in basis_list:
             name = core.get('name', 'unknown')
-            fid  = fid_at_centre(core)
+            fid  = fid_at_centre(core, CENTRE)
 
             # $NMUSED block (fitting defaults — standard values)
             f.write(" $NMUSED\n")

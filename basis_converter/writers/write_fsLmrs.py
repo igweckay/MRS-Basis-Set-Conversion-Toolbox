@@ -14,7 +14,9 @@ FSL-MRS .json structure (confirmed from your documentation):
             "basis_centre": the spectrometer frequency in MHz (FSL-MRS reads it as
                             centralFrequency = basis_centre * 1E6),
             "basis_width" : linewidth in Hz, or null,
-            "basis_name"  : "metabolite name"
+            "basis_name"  : "metabolite name",
+            "basis_nucleus": "31P" ..., and "centralShift": its ppm at 0 Hz, for a set that
+                            states its nucleus (fsl_io.readFSLBasisFiles reads both)
         },
         "meta": {
             "time"      : "YYYYMMDD_HHMMSS",
@@ -27,7 +29,8 @@ FSL-MRS .json structure (confirmed from your documentation):
 Note:
     - FSL-MRS stores the conjugate of its FID and conjugates it back on reading
       (fsl_io: write_fsl_basis_file, readFSLBasisFiles); unconjugated, its NAA is at 7.3 ppm
-    - basis_centre is sf in MHz; FSL-MRS stores no ppm reference (its nucleus' default)
+    - basis_centre is sf in MHz; without centralShift FSL-MRS takes its nucleus' default
+      ppm at 0 Hz (constants.PPM_SHIFT: 4.65 for 1H, 0 for 31P), the centre written here
     - basis_dwell = 1/sw in seconds
 
 Entry points:
@@ -44,7 +47,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import CENTRES, fid_at_centre, nucleus_of
 
 
 def write_fsLmrs_file(core, outpath):
@@ -59,7 +62,7 @@ def write_fsLmrs_file(core, outpath):
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath), exist_ok=True)
 
-    fid   = fid_at_centre(core).astype(complex)   # FSL-MRS reads 1H at 4.65 ppm
+    fid   = fid_at_centre(core).astype(complex)   # at its nucleus' centre, as FSL-MRS reads it
     sw    = float(core['sw'])
     name  = str(core.get('name', 'unknown'))
     dwell = 1.0 / sw
@@ -86,6 +89,10 @@ def write_fsLmrs_file(core, outpath):
             "SimVersion" : "Converted by basis_set_converter",
         }
     }
+    if core.get('nucleus'):
+        nucleus = nucleus_of(core)
+        data["basis"]["basis_nucleus"] = nucleus
+        data["basis"]["centralShift"]  = CENTRES[nucleus]
     if core.get('te'):
         data["meta"]["EchoTime"] = float(core['te']) / 1000.0
 

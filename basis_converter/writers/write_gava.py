@@ -37,7 +37,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE
+from writers.centre import CENTRES, set_nucleus
 from writers.lines import TOL
 from writers.write_vespa import vespa_lines
 
@@ -105,12 +105,13 @@ def simulation_comments(basis_list, found, seqte):
     out, so the comment says them.
     """
     found_names = [name for name, _, _ in found['metabolites']]
+    centre = CENTRES[set_nucleus(basis_list)]     # the ppm at 0 Hz: 4.65 for 1H, 0 for 31P
     out = found['humps'] + found['skipped']
     text = (
         f"Lines: each FID fitted as undamped lines times the set's lineshape, "
         f"{found['lineshape']}: the fewest lines found that rebuild the FID to a relative "
         f"residual of {TOL:g} (from its second point). They are the lines of the VeSPA prior "
-        f"written for the same set. Each line: ppm absolute (the set at {CENTRE} ppm), area its "
+        f"written for the same set. Each line: ppm absolute (the set at {centre} ppm), area its "
         f"amplitude at t = 0, phase in degrees, in Vespa-Simulation's sign (its FID is the "
         f"conjugate of the source's). Areas on the source's scale, the same for every "
         f"metabolite (factor 1: Scale=1.0 below). The lineshape is not in the lines: the fit's "
@@ -132,7 +133,7 @@ def simulation_comments(basis_list, found, seqte):
         if core.get('name', 'unknown') in found_names:
             half = float(core.get('sw') or 4000.0) / 2 / float(core.get('sf') or 123.26)
             lines.append(f"Name={core['name']} Abbr={core['name']} Scale=1.0 Shift=0.0 "
-                         f"PPM Start={round(CENTRE - half, 3)} PPM End={round(CENTRE + half, 3)}")
+                         f"PPM Start={round(centre - half, 3)} PPM End={round(centre + half, 3)}")
     return lines
 
 

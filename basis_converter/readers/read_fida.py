@@ -14,9 +14,9 @@ FID-A output struct fields (checked from sim_readout.m):
     out.n             - number of points
     out.linewidth     - linewidth in Hz
     out.Bo            - field strength in Tesla
-    out.txfrq         - Larmor frequency in Hz (= Bo * 42577000)
-    out.nucleus       - '1H' (hardcoded)
-    out.gamma         - 42577000 (hardcoded)
+    out.txfrq         - Larmor frequency in Hz (= Bo * gamma)
+    out.nucleus       - '1H' in sim_readout; '31P', '13C' ... in io_loadspec_twix
+    out.gamma         - 42577000 Hz/T in sim_readout (io_loadspec_twix: MHz/T)
     out.te            - echo time in ms (added by sim_semiLASER_shaped)
     out.seq           - sequence name string
     out.t             - time axis
@@ -41,6 +41,7 @@ Core struct returned:
         'seq'       : str or None
         'Bo'        : float, field strength in Tesla
         'linewidth' : float, linewidth in Hz
+        'nucleus'   : str or None, out.nucleus as the file states it
         'source'    : str, path to source file
     }
 
@@ -115,6 +116,7 @@ def read_fida_file(path, name=None):
         'Bo'        : Bo,
         'linewidth' : linewidth,
         'centerFreq': _centre(struct),
+        'nucleus'   : _nucleus(struct),
         'source'    : path,
     }
 
@@ -237,3 +239,12 @@ def _centre(struct):
     if ppm is None or ppm.size < 2:
         return None
     return round(float(ppm[0] + ppm[-1]) / 2, 4)
+
+
+def _nucleus(struct):
+    """out.nucleus as the file states it ('31P'; a cell in io_loadspec_niimrs), or None."""
+    stated = _get_optional(struct, 'nucleus', default=None)
+    stated = None if stated is None else np.asarray(stated).ravel()
+    if stated is None or stated.size == 0:
+        return None
+    return str(np.asarray(stated[0]).ravel()[0]).strip("'\" ") or None

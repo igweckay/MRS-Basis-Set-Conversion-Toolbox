@@ -40,7 +40,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, fid_at_centre
+from writers.centre import CENTRE, fid_at_centre, only_1h
 
 
 PROTON_GAMMA = 42577000.0   # Hz/T
@@ -55,6 +55,7 @@ def write_mrscloud_file(core, outpath):
     core    : dict with keys: fid, sw, sf, n, name
     outpath : str, full output path
     """
+    only_1h([core], 'MRSCloud')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath), exist_ok=True)
 
@@ -134,6 +135,7 @@ def write_mrscloud_folder(basis_list, outdir):
     """
     Write all metabolites to individual MRSCloud .mat files in a folder.
     """
+    only_1h(basis_list, 'MRSCloud')
     os.makedirs(outdir, exist_ok=True)
     written = []
     failed  = []

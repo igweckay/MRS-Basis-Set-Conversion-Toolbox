@@ -162,6 +162,7 @@ def read_lcmodel_basis(path):
             'seq'    : seq if seq else None,
             'linewidth': fwhmba * hzpppm if fwhmba and fwhmba > 0 else None,
             'fwhmba' : fwhmba,
+            'centerFreq': 4.65,  # LCModel reads a basis there, any nucleus (LCModel.f jshift)
             'source' : path,
         })
         _log(f"  Loaded: {metabo}")
@@ -241,6 +242,7 @@ def read_lcmodel_raw(path, name=None, sw=None, sf=None):
         'te'           : echot,
         'seq'          : None,
         'is_marss_raw' : is_marss_raw,
+        'centerFreq'   : 4.65,           # as LCModel reads its basis, any nucleus
         'source'       : path,
     }
 

@@ -73,7 +73,9 @@ def write_basis(basis_list, tool_id, out_fmt, outdir, te=None, seq=None, add_mm=
         result = write_lcmodel(basis_list, outdir, mode='basis', te=given_te, seq=seq)
         return [result.get('basis_file', '')]
 
-    if tool_id == 'osprey':
+    if tool_id == 'osprey':              # Osprey fits 1H only, whichever file it reads
+        from writers.centre import only_1h
+        only_1h(basis_list, 'Osprey')
         from writers.write_osprey import write_osprey
         out_file = os.path.join(outdir, 'basis.mat')
         if out_fmt == 'nifti':
@@ -104,7 +106,9 @@ def write_basis(basis_list, tool_id, out_fmt, outdir, te=None, seq=None, add_mm=
         from writers.write_niftimrs import write_niftimrs
         return write_niftimrs(basis_list, outdir, te=stated_te)
 
-    if tool_id == 'marss':
+    if tool_id == 'marss':               # MARSS simulates 1H only, whichever file it writes
+        from writers.centre import only_1h
+        only_1h(basis_list, 'MARSS')
         from writers.write_marss import (write_marss_folder,
                                           write_marss_combined)
         from writers.write_lcmodel import write_lcmodel_raw_folder

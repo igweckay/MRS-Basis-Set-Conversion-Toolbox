@@ -29,7 +29,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import fid_at_centre, only_1h
 
 
 PROTON_GAMMA = 42.57747892e6   # Hz/T  (confirmed from make_profit_basis_set_kci.m)
@@ -44,6 +44,7 @@ def write_profit(basis_list, outpath):
     basis_list : list of core struct dicts
     outpath    : str, full path for output .mat file
     """
+    only_1h(basis_list, 'ProFit')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath) or '.', exist_ok=True)
 

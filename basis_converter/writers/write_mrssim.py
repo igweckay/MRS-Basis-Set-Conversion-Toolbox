@@ -41,6 +41,12 @@ import scipy.io as sio
 
 from collections import OrderedDict
 
+if __name__ == '__main__':                    # run as a script: find the writers package
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from writers.centre import only_1h
+
 
 # Larmor frequency of 1H, MHz/T. This toolbox assumes 1H throughout (see
 # screen3_params.py and write_osprey.py), so B0 is derived from sf with
@@ -108,6 +114,7 @@ def write_mrssim(basis_list, outpath, config=None, vendor='unspecified',
     nuclei — see screen3_params.py / write_osprey.py) unless B0 is supplied
     directly.
     """
+    only_1h(basis_list, 'MRS-Sim')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath) or '.', exist_ok=True)
 

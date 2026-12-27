@@ -33,7 +33,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import fid_at_centre, only_1h
 
 
 def write_marss_file(core, outpath):
@@ -45,6 +45,7 @@ def write_marss_file(core, outpath):
     core    : dict with keys: fid, sw, sf, n, name
     outpath : str, full output path
     """
+    only_1h([core], 'MARSS')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath), exist_ok=True)
 
@@ -76,6 +77,7 @@ def write_marss_folder(basis_list, outdir):
     -------
     list of str — paths to written .mat files
     """
+    only_1h(basis_list, 'MARSS')
     os.makedirs(outdir, exist_ok=True)
     written = []
     failed  = []
@@ -112,6 +114,7 @@ def write_marss_combined(basis_list, outpath):
         sf     - Larmor frequency in MHz
         nspecC - number of points
     """
+    only_1h(basis_list, 'MARSS')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath) or '.', exist_ok=True)
 

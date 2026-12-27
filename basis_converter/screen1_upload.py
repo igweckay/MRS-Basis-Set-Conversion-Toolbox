@@ -30,7 +30,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from base_screen import BaseScreen
-from core.detect import detect_format
+from core.detect import bo_of, detect_format
 
 
 class Screen1Upload(BaseScreen):
@@ -877,7 +877,7 @@ class Screen1Upload(BaseScreen):
                         'sw':    r['sw'],
                         'sf':    r['sf'],
                         'n':     r['n'],
-                        'Bo':    round(r['sf'] / 42.577, 3),
+                        'Bo':    bo_of(r),
                         'names': names,
                     },
                     'missing': [],
@@ -937,7 +937,7 @@ class Screen1Upload(BaseScreen):
                         'sw':    results[0]['sw'],
                         'sf':    results[0]['sf'],
                         'n':     results[0]['n'],
-                        'Bo':    round(results[0]['sf'] / 42.577, 3),
+                        'Bo':    bo_of(results[0]),
                         'names': [x['name'] for x in results],
                     },
                     'missing': [],
@@ -953,7 +953,7 @@ class Screen1Upload(BaseScreen):
                         'sw':    r['sw'],
                         'sf':    r['sf'],
                         'n':     r['n'],
-                        'Bo':    round(r['sf'] / 42.577, 3) if r['sf'] else None,
+                        'Bo':    bo_of(r),
                         'names': names,
                     },
                     'missing': ['te'],
@@ -967,7 +967,7 @@ class Screen1Upload(BaseScreen):
                         'sw':    results[0]['sw'],
                         'sf':    results[0]['sf'],
                         'n':     results[0]['n'],
-                        'Bo':    round(results[0]['sf'] / 42.577, 3),
+                        'Bo':    bo_of(results[0]),
                         'names': [x['name'] for x in results],
                     },
                     'missing': [] if results[0].get('te') else ['te'],

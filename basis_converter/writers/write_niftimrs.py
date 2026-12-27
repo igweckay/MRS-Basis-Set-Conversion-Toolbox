@@ -21,8 +21,8 @@ Requirements:
     spec2nii    — pip install spec2nii
     nibabel     — pip install nibabel
 
-spec2nii parameters (hardcoded for now, made dynamic in screen 2):
-    -n 1H           nucleus
+spec2nii parameters:
+    -n {nucleus}    the set's nucleus (1H when it states none)
     -i {sf}         Larmor frequency in MHz (spec2nii takes the .raw's HZPPPM instead, as Hz)
     -b {sw}         bandwidth in Hz
     -j              write JSON sidecar
@@ -41,7 +41,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import CENTRES, fid_at_centre, nucleus_of
 
 
 def write_niftimrs(basis_list, outdir, te=None):
@@ -79,7 +79,8 @@ def write_niftimrs(basis_list, outdir, te=None):
                 nii_path = _run_spec2nii(raw_path, name, outdir, core)
 
                 ############### Step 3: conjugate, add the echo time and the linewidth ##############
-                _finish(nii_path, core['sf'], core.get('te') or te, core.get('linewidth'))
+                _finish(nii_path, core['sf'], core.get('te') or te, core.get('linewidth'),
+                        CENTRES[nucleus_of(core)] if core.get('nucleus') else None)
 
                 output_paths.append(nii_path)
                 print(f"  Written: {os.path.basename(nii_path)}")
@@ -109,7 +110,7 @@ def _write_raw(core, raw_path):
         - NUNFIL = n
         - DELTAT = 1/sw
     """
-    fid   = fid_at_centre(core)    # NIfTI-MRS states no ppm centre: read at 4.65
+    fid   = fid_at_centre(core)    # at its nucleus' centre: FSL-MRS's default for a NIfTI-MRS file
     sf    = float(core['sf'])      # MHz — already correct
     sw    = float(core['sw'])      # Hz
     dwell = 1.0 / sw
@@ -144,7 +145,7 @@ def _run_spec2nii(raw_path, name, outdir, core):
     Run spec2nii to convert .raw -> .nii.gz
 
     spec2nii raw parameters:
-        -n 1H           proton nucleus
+        -n {nucleus}    the set's nucleus
         -i {sf}         Larmor frequency in MHz (spec2nii takes the .raw's HZPPPM instead, as Hz)
         -b {sw}         bandwidth in Hz
         -f {name}       output filename stem
@@ -156,7 +157,7 @@ def _run_spec2nii(raw_path, name, outdir, core):
 
     cmd = [
         'spec2nii', 'raw',
-        '-n', '1H',
+        '-n', nucleus_of(core),
         '-i', f"{sf:.6f}",
         '-b', f"{sw:.1f}",
         f'--fileout={name}',             # '-f name' takes a name starting with '-' for an option
@@ -184,12 +185,13 @@ def _run_spec2nii(raw_path, name, outdir, core):
 
 ############### Step 3: conjugate ##############
 
-def _finish(nii_path, sf, te=None, linewidth=None):
+def _finish(nii_path, sf, te=None, linewidth=None, centre=None):
     """
     Conjugate the FIDs of spec2nii's file, as NIfTI-MRS holds them, and in its header extension
     state SpectrometerFrequency in MHz, as the standard defines it (spec2nii's raw route stores
     the .raw's HZPPPM times 1e6, which is Hz), the echo time (ms) as EchoTime (s), and the
-    linewidth (Hz) as BasisLinewidth, a user-defined key (the standard defines none for it).
+    linewidth (Hz) as BasisLinewidth, a user-defined key (the standard defines none for it),
+    and, for a set that states its nucleus, its ppm at 0 Hz as SpecFreqChemShift.
     """
     import json
     import nibabel as nib
@@ -200,6 +202,8 @@ def _finish(nii_path, sf, te=None, linewidth=None):
     meta['SpectrometerFrequency'] = [float(sf)]
     if te:
         meta['EchoTime'] = float(te) / 1000.0
+    if centre is not None:
+        meta['SpecFreqChemShift'] = float(centre)
     if linewidth is not None:                  # a user-defined key, as the standard defines one
         meta['BasisLinewidth'] = {'Value': float(linewidth),
                                   'Description': 'Linewidth of the basis functions, Hz'}
