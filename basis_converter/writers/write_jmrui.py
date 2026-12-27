@@ -17,7 +17,9 @@ Header fields:
     BeginTime           : 0
     TransmitterFrequency: Larmor frequency in Hz (= Bo * gamma)
     MagneticField       : Bo in Tesla
-    TypeOfNucleus       : 0 (proton)
+    TypeOfNucleus       : 0 for 1H, as FID-A, VeSPA and FSL-MRS write it; 2 for 31P, as jMRUI wrote
+                          its own 31P export (spec2nii's P31rest_proc_jmrui.txt), read so by
+                          spec2nii and MIOX
     NameOfPatient       : metabolite name (used as identifier)
     DateOfExperiment    : YYYYMMDD
     Spectrometer        : scanner name or 'Unknown'
@@ -27,10 +29,10 @@ Data section (4 columns, tab-separated):
     sig(real)   sig(imag)   fft(real)   fft(imag)
 
 Notes:
-    - Water-referenced: ppm axis centred at 4.65 ppm
+    - At its nucleus' ppm at 0 Hz: 4.65 for 1H, 0 for 31P
     - FFT convention: specs = fftshift(ifft(fids))  [same as FID-A]
     - SamplingInterval is in milliseconds (dwelltime * 1000)
-    - TransmitterFrequency is in Hz (Bo * 42577000)
+    - TransmitterFrequency is in Hz (Bo * gamma), MagneticField its field for the nucleus
     - One .txt file per metabolite; the folder IS the basis set
     - Compatible with: jMRUI, QUEST, FSL-MRS (via basis_tools convert)
 
@@ -49,11 +51,13 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import fid_at_centre
+from writers.centre import GAMMA, fid_at_centre, set_nucleus
 
 
 ######################## Constants #######################
 PROTON_GAMMA = 42577000.0   # Hz/T
+# TypeOfNucleus of the nuclei a jMRUI file is known to state (see the header notes above)
+NUCLEUS_CODE = {'1H': 0, '31P': 2}
 
 
 ######################## Core writer #######################
@@ -66,6 +70,7 @@ def write_jmrui(
     spectrometer='Unknown',
     additional_info='Converted by basis_set_converter',
     date=None,
+    nucleus='1H',
 ):
     """
     Write one basis function to jMRUI .txt format.
@@ -73,7 +78,7 @@ def write_jmrui(
     Parameters
     ----------
     fids         : np.ndarray, complex, shape (n,)
-                   Time-domain FID. Water-referenced (4.65 ppm).
+                   Time-domain FID, at its nucleus' ppm at 0 Hz (4.65 for 1H, 0 for 31P).
     sw           : float
                    Spectral width (bandwidth) in Hz.
     txfrq        : float
@@ -88,11 +93,15 @@ def write_jmrui(
                    Free-text info written to AdditionalInfo field.
     date         : str or None, optional
                    Date string YYYYMMDD. Defaults to today.
+    nucleus      : str, '1H' or '31P' (NUCLEUS_CODE)
     """
+    if nucleus not in NUCLEUS_CODE:
+        raise ValueError(f"jMRUI: no TypeOfNucleus is known for {nucleus}; one of "
+                         f"{', '.join(NUCLEUS_CODE)}.")
     fids = np.asarray(fids).squeeze()
     n         = len(fids)
     dwelltime = 1.0 / sw                    # seconds
-    Bo        = txfrq / PROTON_GAMMA        # Tesla
+    Bo        = txfrq / (GAMMA[nucleus] * 1e6)    # Tesla, at the nucleus' gyromagnetic ratio
 
     # jMRUI / FID-A convention: specs = fftshift(ifft(fids))
     specs = np.fft.fftshift(np.fft.ifft(fids))
@@ -121,7 +130,7 @@ def write_jmrui(
         f.write(f'\nBeginTime: 0.000000E+00')
         f.write(f'\nTransmitterFrequency: {txfrq:.6E}')          # Hz
         f.write(f'\nMagneticField: {Bo:.6E}')                    # T
-        f.write(f'\nTypeOfNucleus: 0.000000E+00')
+        f.write(f'\nTypeOfNucleus: {NUCLEUS_CODE[nucleus]:.6E}')
         f.write(f'\nNameOfPatient: {name}')
         f.write(f'\nDateOfExperiment: {date}')
         f.write(f'\nSpectrometer: {spectrometer}')
@@ -189,6 +198,10 @@ def write_jmrui_folder(basis_list, outdir):
     Write all metabolites to individual jMRUI .txt files.
     Accepts a list of core struct dicts (compatible with screen4).
     """
+    nucleus = set_nucleus(basis_list)
+    if nucleus not in NUCLEUS_CODE:
+        raise ValueError(f"jMRUI: no TypeOfNucleus is known for {nucleus}; one of "
+                         f"{', '.join(NUCLEUS_CODE)}.")
     import os
     os.makedirs(outdir, exist_ok=True)
     written = []
@@ -196,7 +209,7 @@ def write_jmrui_folder(basis_list, outdir):
         name    = core.get('name', 'unknown')
         outpath = os.path.join(outdir, f"{name}.txt")
         txfrq   = float(core['sf']) * 1e6   # MHz → Hz
-        write_jmrui(fid_at_centre(core), core['sw'], txfrq, name, outpath)
+        write_jmrui(fid_at_centre(core), core['sw'], txfrq, name, outpath, nucleus=nucleus)
         written.append(outpath)
         print(f"  Written: {name}.txt")
     print(f"\n  Done. {len(written)} jMRUI files written to: {outdir}")

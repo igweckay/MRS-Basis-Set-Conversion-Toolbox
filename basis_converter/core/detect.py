@@ -19,6 +19,7 @@ Returns a dict with:
 import os
 import sys
 from core.formats import get_compatible_tools
+from writers.centre import field_of
 
 # Add parent dir to path so readers are importable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -258,7 +259,7 @@ def _try_lcmodel_basis(path):
                 'sw':    sw,
                 'sf':    r['sf'],
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3) if r['sf'] else None,
+                'Bo':    bo_of(r),
                 'names': [x['name'] for x in results],
                 'te':    r.get('te'),
                 'seq':   r.get('seq'),
@@ -298,7 +299,7 @@ def _try_niftimrs_folder(paths):
                 'sw':    r['sw'],
                 'sf':    r.get('sf'),
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3) if r.get('sf') else None,
+                'Bo':    bo_of(r),
                 'names': names,
             },
             'missing': [],
@@ -323,7 +324,7 @@ def _try_niftimrs(path):
                 'sw':    r['sw'],
                 'sf':    r.get('sf'),
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3) if r.get('sf') else None,
+                'Bo':    bo_of(r),
                 'names': [x['name'] for x in results],
             },
             'missing': [],
@@ -521,7 +522,7 @@ def _try_raw_folder(paths):
                     'sw':    r['sw'],
                     'sf':    r['sf'],
                     'n':     r['n'],
-                    'Bo':    round(r['sf'] / 42.577, 3) if r['sf'] else None,
+                    'Bo':    bo_of(r),
                     'names': names,
                 },
                 'missing': ['te'],
@@ -664,7 +665,7 @@ def _try_spinwizard(paths):
         sw        = results[0].get('sw')
         sf        = results[0].get('sf')
         ppm_calib = results[0].get('ppmCalib')
-        Bo        = round(sf / 42.577, 3) if sf else None
+        Bo        = bo_of(results[0])
 
         # Status is full if sw and sf were found in companion files
         missing = []
@@ -794,7 +795,7 @@ def _try_vespa(path):
                 'sw'   : r.get('sw'),
                 'sf'   : r.get('sf'),
                 'n'    : r.get('n'),
-                'Bo'   : round(r['sf'] / 42.577, 3) if r.get('sf') else None,
+                'Bo'   : bo_of(r),
                 'names': names,
             },
             'missing': ['sf', 'sw'] if not r.get('sf') else [],
@@ -891,7 +892,7 @@ def _read_and_return_inspector(path):
                 'sw':    r['sw'],
                 'sf':    r['sf'],
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3) if r['sf'] else None,
+                'Bo':    bo_of(r),
                 'names': [x['name'] for x in results],
             },
             'missing': [],
@@ -913,7 +914,7 @@ def _read_and_return_marss_single(path):
                 'sw':    r['sw'],
                 'sf':    r['sf'],
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3),
+                'Bo':    bo_of(r),
                 'names': [r['name']],
             },
             'missing': [],
@@ -936,7 +937,7 @@ def _read_and_return_marss_folder(paths):
                 'sw':    r['sw'],
                 'sf':    r['sf'],
                 'n':     r['n'],
-                'Bo':    round(r['sf'] / 42.577, 3),
+                'Bo':    bo_of(r),
                 'names': names,
             },
             'missing': [],
@@ -1054,3 +1055,9 @@ def _failed(message, files_failed=None):
         'files_failed':      files_failed or [],
         'compatible_tools':  [],
     }
+
+
+def bo_of(r):
+    """The field in T, rounded, of a reader's result: its sf at its nucleus' gyromagnetic ratio."""
+    bo = field_of(r)
+    return None if bo is None else round(bo, 3)

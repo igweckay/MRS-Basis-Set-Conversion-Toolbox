@@ -94,7 +94,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, at_centre
+from writers.centre import CENTRES, at_centre, set_nucleus
 from writers.lines import TOL
 from writers.write_vespa import vespa_lines
 
@@ -130,6 +130,7 @@ def write_pyamares(basis_list, outpath, seqte=None, tol=TOL, progress=None):
                     f"{'s' * (len(parts['amplitude']) > 1)}, residual {parts['residual']:.1e}")
         return None
     found = vespa_lines(basis_list, progress, tol, hump)
+    centre = CENTRES[set_nucleus(basis_list)]   # PyAMARES' carrier: 4.7 for water, 0 for PCr
     shape = found['shape']
     basis_list = at_centre(basis_list)
     sf = {core.get('name', 'unknown'): float(core.get('sf') or 123.26) for core in basis_list}
@@ -150,7 +151,7 @@ def write_pyamares(basis_list, outpath, seqte=None, tol=TOL, progress=None):
         elif name in found['humps'] and hump(name, found['components'][name]):
             parts = found['components'][name]
             # rounded as the lines are (write_vespa.vespa_lines)
-            peaks[name] = [(float(f'{abs(c):.10g}'), round(CENTRE + f / sf[name], 8), d,
+            peaks[name] = [(float(f'{abs(c):.10g}'), round(centre + f / sf[name], 8), d,
                             np.radians(round(float(np.degrees(np.angle(c))), 6)))
                            for c, f, d in zip(parts['amplitude'], parts['freq'], parts['damping'])]
             kept.append(name)
@@ -200,9 +201,9 @@ def write_pyamares(basis_list, outpath, seqte=None, tol=TOL, progress=None):
     comment = [
         f'PyAMARES prior knowledge by basis_set_converter, {len(names)} of {len(basis_list)} '
         f'metabolites{f", TE {float(seqte):g} ms" if seqte else ""}. Fit with MHz={mhz:.10g}, '
-        f'carrier={CENTRE:g} and deadtime=0 (initialize_FID(fid, priorknowledgefile, '
-        f'MHz={mhz:.10g}, sw=..., deadtime=0, carrier={CENTRE:g})): chemical shifts are absolute '
-        f'ppm about a centre of {CENTRE:g}, amplitudes at t = 0. Total amplitude of each '
+        f'carrier={centre:g} and deadtime=0 (initialize_FID(fid, priorknowledgefile, '
+        f'MHz={mhz:.10g}, sw=..., deadtime=0, carrier={centre:g})): chemical shifts are absolute '
+        f'ppm about a centre of {centre:g}, amplitudes at t = 0. Total amplitude of each '
         f"metabolite's peaks (result_sum's amplitude divided by it is the amount of the basis "
         f'function): {totals}.',
         f"Peaks: each metabolite's lines, found as for the VeSPA prior: undamped lines times the "

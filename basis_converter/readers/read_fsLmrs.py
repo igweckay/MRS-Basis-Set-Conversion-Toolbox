@@ -9,18 +9,19 @@ FSL-MRS .json structure (confirmed from your documentation):
     basis_im     - imaginary part of the conjugate FID (array)
     basis_dwell  - dwell time in seconds
     basis_centre - the spectrometer (central) frequency in MHz, as FSL-MRS's fsl_io reads
-                   it (centralFrequency = basis_centre * 1E6); the ppm reference is not
-                   stored (FSL-MRS takes its nucleus' default, 4.65 ppm for 1H)
+                   it (centralFrequency = basis_centre * 1E6)
     basis_width  - linewidth in Hz (optional, may be null)
     basis_name   - metabolite name string
 
 Optional:
+    basis_nucleus, centralShift - the nucleus and its ppm at 0 Hz (fsl_io also takes them
+                   from a 'seq' block as Nucleus and centralShift); without them FSL-MRS
+                   takes 1H and its nucleus' default, 4.65 ppm for 1H
     meta         - dict with time, SimVersion etc.; EchoTime (s) where BasiC wrote one
 
 Note:
-    - basis_centre is sf in MHz; no ppm reference is stored (centerFreq None)
+    - basis_centre is sf in MHz; centerFreq is the centralShift, or None when none is stated
     - dwell time is in seconds: sw = 1 / basis_dwell
-    - Water-referenced: centre typically 4.65 ppm
 
 Core struct returned per metabolite:
     {
@@ -30,7 +31,8 @@ Core struct returned per metabolite:
         'linewidth'  : float or None, basis_width (Hz)
         'n'          : int, number of points
         'name'       : str, metabolite name
-        'centerFreq' : None, no ppm reference is stored (read at 4.65 ppm)
+        'centerFreq' : float or None, centralShift (None: read at its nucleus' centre)
+        'nucleus'    : str or None, basis_nucleus
         'source'     : str, path to source .json file
     }
 
@@ -100,6 +102,10 @@ def read_fsLmrs_file(path):
            os.path.splitext(os.path.basename(path))[0]
 
     te_s = (data.get('meta') or {}).get('EchoTime')
+    # as fsl_io.readFSLBasisFiles: in the basis block, else in the sequence block
+    seq_block = data.get('seq') or {}
+    nucleus = basis.get('basis_nucleus', seq_block.get('Nucleus'))
+    shift   = basis.get('centralShift', seq_block.get('centralShift'))
 
     return {
         'fid'        : fid,
@@ -107,7 +113,8 @@ def read_fsLmrs_file(path):
         'sf'         : sf,
         'n'          : n,
         'name'       : name,
-        'centerFreq' : None,
+        'centerFreq' : float(shift) if shift is not None else None,
+        'nucleus'    : str(nucleus) if nucleus else None,
         'linewidth'  : float(basis_width) if basis_width is not None else None,
         'te'         : float(te_s) * 1000.0 if te_s else None,
         'source'     : path,

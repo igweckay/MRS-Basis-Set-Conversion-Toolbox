@@ -25,6 +25,7 @@ from tkinter import ttk
 
 from base_screen import BaseScreen
 from core.formats import SYNTHETIC_DATA_GENERATORS
+from writers.centre import field_of
 
 # Tool ids for which the 'synthetic_only' PARAMS entries below should be
 # shown (e.g. vendor, centerFreq — meaningless outside MRS-Sim / other
@@ -503,7 +504,7 @@ class Screen3Params(BaseScreen):
 
         # Derive Bo from sf if not present
         if core.get('sf') and not core.get('Bo'):
-            core['Bo'] = float(core['sf']) / 42.577
+            core['Bo'] = field_of(core)
 
         # Derive sw from dt if not present
         if core.get('dt') and not core.get('sw'):

@@ -72,6 +72,7 @@ def read_gava(path):
             'n'     : DEFAULT_N,
             'name'  : name,
             'peaks' : peaks,
+            'centerFreq': PPM_CALIB,     # the ppm the FID is synthesized at
             'source': path,
         })
         print(f"  Loaded: {name:15s}  {len(peaks)} peaks")

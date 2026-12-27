@@ -37,7 +37,7 @@ given to core.write).
 VeSPA prior format:
     <vespa_export version="1.0.0">
       <prior version="1.0.0">
-        <nucleus>1H</nucleus>
+        <nucleus>1H</nucleus>       ← the set's nucleus (VeSPA's isotopes.xml names, 31P ...)
         <seqte>26.0</seqte>
         <prior_metabolite version="1.0.0">
           <name>NAA</name>
@@ -56,7 +56,8 @@ VeSPA prior format:
 vespa_lines fits the set once and gives these lines; write_gava and write_midas write the same
 lines, as VeSPA-Simulation writes its simulation's lines to all three formats, and write_pyamares
 and write_oxsa tie them as AMARES peaks (with the humps' own components, which an AMARES peak can
-hold). The literature table is used here for spins only.
+hold). The literature table is used here for spins only, and for 1H only: a set of another nucleus
+(31P ppm absolute, PCr at 0, as VeSPA's DEFAULT_XNUCLEI_CENTER_PPM reads them) counts its lines.
 """
 
 import os
@@ -71,7 +72,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, at_centre
+from writers.centre import CENTRES, at_centre, set_nucleus
 from writers.lines import (TOL, decompose, fit_lines, fwhm, is_hump, unfilled,
                            set_lineshape)
 
@@ -144,9 +145,12 @@ def write_vespa(basis_list, outpath,
     if not basis_list:
         raise RuntimeError("basis_list is empty")
 
+    nucleus   = set_nucleus(basis_list)
     ppm_table = _load_metablist(metablist_path) if metablist_path else METAB_PPM_TABLE
     counted = 'numberOfProtons summed from metabList.mat' if metablist_path else \
               "the spins metabList's table lists (one per shift, a methyl as one)"
+    if nucleus != '1H':                    # the tables list 1H spins
+        counted = f'the number of lines (the tables list 1H spins, this set is {nucleus})'
 
     timestamp = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
 
@@ -159,13 +163,13 @@ def write_vespa(basis_list, outpath,
     ET.SubElement(prior, 'source').text    = source
     ET.SubElement(prior, 'source_id').text = 'basis_set_converter'
     comment = ET.SubElement(prior, 'comment')
-    ET.SubElement(prior, 'nucleus').text   = '1H'
+    ET.SubElement(prior, 'nucleus').text   = nucleus
     ET.SubElement(prior, 'seqte').text     = str(float(seqte))
 
     found = vespa_lines(basis_list, progress)
     listed, unlisted = [], []
     for met_name, rows, _ in found['metabolites']:
-        lit = _get_lit_ppms(met_name, ppm_table)
+        lit = _get_lit_ppms(met_name, ppm_table) if nucleus == '1H' else []
         spins = int(round(sum(n for _, n in lit))) if lit else len(rows)
         (listed if lit else unlisted).append(met_name)
 
@@ -194,7 +198,7 @@ def write_vespa(basis_list, outpath,
         f'source\'s scale, the same for every metabolite (factor 1). '
         f'Phases in VeSPA\'s sign (the conjugate FID). '
         f'Spins: {counted}' + (f' for {", ".join(listed)}' if unlisted and listed else '') +
-        (f'; the number of lines for {", ".join(unlisted)}' if unlisted else '') + '.' +
+        (f'; the number of lines for {", ".join(unlisted)}' if unlisted and nucleus == '1H' else '') + '.' +
         (f' Rebuilt only to: {", ".join(short)}.' if short else '') +
         (f' No lines found for: {", ".join(found["skipped"])}.' if found['skipped'] else '') +
         (f' Left out, as broad humps that hold no line of the set\'s lineshape (the prior\'s '
@@ -248,7 +252,8 @@ def vespa_lines(basis_list, progress=None, tol=TOL, hump=None):
     report for it, or None where it is left out after all.
     """
     one_name_each(basis_list)
-    basis_list = at_centre(basis_list)     # the lines' ppm are read at CENTRE
+    centre = CENTRES[set_nucleus(basis_list)]
+    basis_list = at_centre(basis_list)     # the lines' ppm are read at its nucleus' centre
     points = [np.asarray(core['fid']).size for core in basis_list]     # the spectrum's, for is_hump
     basis_list = [dict(core, fid=unfilled(core['fid'])) for core in basis_list]
     names = [core.get('name', 'unknown') for core in basis_list]
@@ -294,9 +299,9 @@ def vespa_lines(basis_list, progress=None, tol=TOL, hump=None):
             print(f"  WARNING: {len(amp)} lines rebuild {met_name} to {lines['residual']:.1e} only")
             found['short'].append(f"{met_name} ({len(amp)} lines, {lines['residual']:.0e})")
 
-        # VeSPA's FID is BasiC's conjugate: the line at +f Hz is at CENTRE + f / sf ppm with
+        # VeSPA's FID is BasiC's conjugate: the line at +f Hz is at centre + f / sf ppm with
         # phase -angle(c); rounded as the prior writes them, so every format holds one number
-        rows = [(round(CENTRE + f / sf, 8), float(f'{abs(c):.10g}'),
+        rows = [(round(centre + f / sf, 8), float(f'{abs(c):.10g}'),
                  round(-float(np.degrees(np.angle(c))), 6)) for c, f in zip(amp, freq)]
         found['metabolites'].append((met_name, rows, lines['residual']))
 

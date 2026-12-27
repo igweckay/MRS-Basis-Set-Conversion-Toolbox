@@ -24,7 +24,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, fid_at_centre
+from writers.centre import CENTRE, fid_at_centre, only_1h
 
 
 def write_spinwizard(basis_list, outdir):
@@ -40,6 +40,7 @@ def write_spinwizard(basis_list, outdir):
     -------
     list of str — paths to written files
     """
+    only_1h(basis_list, 'SpinWizard')
     outdir = os.path.abspath(outdir)
     os.makedirs(outdir, exist_ok=True)
 

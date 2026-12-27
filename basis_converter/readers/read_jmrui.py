@@ -17,7 +17,7 @@ jMRUI .txt file structure (confirmed from FID-A io_writejmrui.m):
     BeginTime: 0.000000E+00
     TransmitterFrequency: <txfrq_hz>     <- in HZ
     MagneticField: <Bo>                  <- in Tesla
-    TypeOfNucleus: 0.000000E+00
+    TypeOfNucleus: 0.000000E+00         <- 0 (or -1) for 1H, 2 for 31P
     NameOfPatient: <name>
     DateOfExperiment: <date>
     Spectrometer: <scanner>
@@ -123,6 +123,7 @@ def read_jmrui_file(path, name=None):
     sf = txfrq_hz / 1e6       # convert Hz → MHz
 
     Bo = float(header.get('MagneticField', 0))
+    nucleus = _nucleus(header.get('TypeOfNucleus'), sf, Bo)
 
     if name is None:
         name = header.get('NameOfPatient', '').strip()
@@ -166,6 +167,7 @@ def read_jmrui_file(path, name=None):
         'n'      : len(fid),
         'name'   : name,
         'Bo'     : Bo,
+        'nucleus': nucleus,
         'source' : path,
     }
 
@@ -228,3 +230,26 @@ def read_jmrui_folder(folder_path):
           f"sf = {results[0]['sf']:.4f} MHz  "
           f"n = {results[0]['n']}")
     return results
+
+
+# TypeOfNucleus 2 is 31P, as jMRUI's own 31P export states it (spec2nii's P31rest_proc_jmrui.txt);
+# 0, -1 or none: 31P where the frequency and field give its gyromagnetic ratio (MHz/T), as
+# spec2nii and MIOX read it
+_CODES = {2: '31P'}
+_GAMMA = {'31P': 17.235}      # 1H stays unnamed (None), as before
+
+
+def _nucleus(code, sf, bo):
+    """The nucleus a jMRUI header states, or None (1H) where neither its code nor its frequency
+    and field name one."""
+    try:
+        code = int(round(float(code)))
+    except (TypeError, ValueError):
+        code = None
+    if code in _CODES:
+        return _CODES[code]
+    if sf and bo:
+        for name, gamma in _GAMMA.items():
+            if abs(sf / bo / gamma - 1) < 0.01:
+                return name
+    return None

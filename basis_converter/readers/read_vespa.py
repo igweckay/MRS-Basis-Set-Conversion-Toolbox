@@ -43,6 +43,7 @@ Core struct returned per metabolite:
         'n'      : int — default 2048
         'name'   : str
         'peaks'  : list of (ppm, area, phase) tuples
+        'nucleus': str or None, the prior's <nucleus> (its ppm at 0 Hz: 4.65 for 1H, 0 else)
         'source' : str
     }
 
@@ -64,6 +65,7 @@ DEFAULT_SW = 4000.0
 DEFAULT_SF = None
 DEFAULT_N  = 2048
 DEFAULT_PPM_CALIB = 4.65
+XNUCLEI_PPM_CALIB = 0.0   # VeSPA's DEFAULT_XNUCLEI_CENTER_PPM: another nucleus' ppm at 0 Hz
 PROTON_GAMMA = 42.577   # MHz/T
 
 
@@ -143,6 +145,10 @@ def _read_prior_format(root, path):
         # Get TE if present
         te_elem = prior.find('seqte')
         te = float(te_elem.text.strip()) if te_elem is not None              and te_elem.text else None
+        nucleus_elem = prior.find('nucleus')
+        nucleus = nucleus_elem.text.strip() if nucleus_elem is not None and nucleus_elem.text \
+                  else None
+        ppm_calib = DEFAULT_PPM_CALIB if (nucleus or '1H').upper() == '1H' else XNUCLEI_PPM_CALIB
 
         sw = DEFAULT_SW
         sf = DEFAULT_SF
@@ -171,7 +177,7 @@ def _read_prior_format(root, path):
                 continue
 
             # Synthesize FID from peak list
-            fid = _synthesize_fid(peaks, sw, sf or 123.26, n)
+            fid = _synthesize_fid(peaks, sw, sf or 123.26, n, ppm_calib=ppm_calib)
 
             results.append({
                 'fid'   : fid,
@@ -181,6 +187,8 @@ def _read_prior_format(root, path):
                 'name'  : name,
                 'peaks' : peaks,
                 'te'    : te,
+                'nucleus': nucleus,
+                'centerFreq': ppm_calib,     # the ppm the FID is synthesized at
                 'source': path,
             })
             _log(f"  Loaded: {name}  {len(peaks)} peaks")

@@ -24,7 +24,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, fid_at_centre
+from writers.centre import CENTRE, fid_at_centre, only_1h
 
 
 def write_inspector(basis_list, outpath, ppm_calib=CENTRE):
@@ -37,6 +37,7 @@ def write_inspector(basis_list, outpath, ppm_calib=CENTRE):
     outpath    : str, full path for output .mat file
     ppm_calib  : float, water reference in ppm: 4.65, where the functions are written
     """
+    only_1h(basis_list, 'INSPECTOR')
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath) or '.', exist_ok=True)
 

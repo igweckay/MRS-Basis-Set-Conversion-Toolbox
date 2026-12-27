@@ -83,7 +83,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, at_centre
+from writers.centre import CENTRES, at_centre, set_nucleus
 from writers.lines import TOL
 from writers.write_vespa import vespa_lines
 from writers.write_pyamares import reference
@@ -147,6 +147,7 @@ def write_oxsa(basis_list, outpath, seqte=None, tol=TOL, progress=None):
                     f"{'s' * (len(parts['amplitude']) > 1)}, residual {parts['residual']:.1e}")
         return None
     found = vespa_lines(basis_list, progress, tol, hump)
+    centre = CENTRES[set_nucleus(basis_list)]   # the carrier's ppm: 4.65 for 1H, 0 (PCr) for 31P
     shape = found['shape']
     basis_list = at_centre(basis_list)
     sf = {core.get('name', 'unknown'): float(core.get('sf') or 123.26) for core in basis_list}
@@ -162,7 +163,7 @@ def write_oxsa(basis_list, outpath, seqte=None, tol=TOL, progress=None):
             peaks[name] = [(area, ppm, None, -phase) for ppm, area, phase in rows[name]]
         elif name in found['humps'] and hump(name, found['components'][name]):
             parts = found['components'][name]
-            peaks[name] = [(float(f'{abs(c):.10g}'), round(CENTRE + f / sf[name], 8), d / np.pi,
+            peaks[name] = [(float(f'{abs(c):.10g}'), round(centre + f / sf[name], 8), d / np.pi,
                             round(float(np.degrees(np.angle(c))), 6))
                            for c, f, d in zip(parts['amplitude'], parts['freq'], parts['damping'])]
             kept.append(name)
@@ -208,7 +209,7 @@ def write_oxsa(basis_list, outpath, seqte=None, tol=TOL, progress=None):
                       f'[0,{_num(own_lw + LW_ROOM)}]' if row == 1 else '[]',
                       '[0,inf]' if k == 1 else '[]',
                       '[0,360]' if row == 1 else '[]', '[]', '[]']
-            iv = [_str(peak), f'{ppm - CENTRE:.8f}', _num(own_lw),
+            iv = [_str(peak), f'{ppm - centre:.8f}', _num(own_lw),
                   _num(amp1), _num(phase_iv if row == 1 else phase_iv + rel)]
             pk = [_str(peak),
                   '[]' if k == 1 else '1', '[]',
@@ -241,7 +242,7 @@ def write_oxsa(basis_list, outpath, seqte=None, tol=TOL, progress=None):
         f'{datetime.now().strftime("%Y-%m-%d")}.',
         '',
         f'Usage, with OXSA on the MATLAB path (its startup.m) and fid the data, a column sampled '
-        f'at {sw:g} Hz and {mhz:.10g} MHz with its carrier (0 Hz) at {CENTRE:g} ppm:',
+        f'at {sw:g} Hz and {mhz:.10g} MHz with its carrier (0 Hz) at {centre:g} ppm:',
         '',
         f'    pk = {function}();',
         '    n = numel(fid);',
@@ -265,8 +266,8 @@ def write_oxsa(basis_list, outpath, seqte=None, tol=TOL, progress=None):
         'for k = 1:numel(pk.initialValues), pk.initialValues(k).chemShift = '
         'pk.initialValues(k).chemShift + s; end (as AMARES.amares\'s fixOffset does).',
         '',
-        f'Units: chemShift in ppm relative to the carrier, {CENTRE:g} ppm (a line at 2.008 ppm '
-        f'is at {2.008 - CENTRE:.3f}); linewidth in Hz (Lorentzian FWHM); phase in degrees; '
+        f'Units: chemShift in ppm relative to the carrier, {centre:g} ppm (a line at 2.008 ppm '
+        f'is at {2.008 - centre:.3f}); linewidth in Hz (Lorentzian FWHM); phase in degrees; '
         f'amplitude at t = 0, in the source\'s scale for every metabolite (factor 1)' +
         (f'; sigma in Hz (the Gaussian\'s standard deviation, its FWHM / {SIGMA:.4f}).' if voigt
          else '.'),

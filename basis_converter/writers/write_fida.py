@@ -13,7 +13,7 @@ FID-A output struct (confirmed from sim_readout.m):
     out.linewidth     - linewidth in Hz
     out.Bo            - field strength in Tesla
     out.txfrq         - Larmor frequency in Hz (= sf * 1e6)
-    out.nucleus       - '1H'
+    out.nucleus       - the set's nucleus ('1H' when it states none)
     out.gamma         - 42577000
     out.t             - time axis (n x 1)
     out.ppm           - ppm axis (n x 1)
@@ -44,11 +44,7 @@ if __name__ == '__main__':                    # run as a script: find the writer
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from writers.centre import CENTRE, fid_at_centre
-
-
-# Proton gyromagnetic ratio
-PROTON_GAMMA = 42577000.0   # Hz/T
+from writers.centre import CENTRES, GAMMA, fid_at_centre, nucleus_of
 
 
 def write_fida_file(core, outpath):
@@ -66,14 +62,17 @@ def write_fida_file(core, outpath):
     outpath = os.path.abspath(outpath)
     os.makedirs(os.path.dirname(outpath), exist_ok=True)
 
-    fid  = fid_at_centre(core).astype(complex)   # its ppm axis below is at 4.65
+    nucleus = nucleus_of(core)
+    centre  = CENTRES[nucleus]              # 4.65 for 1H; 0 for 31P, as io_loadspec_twix has it
+    gamma   = GAMMA[nucleus]                # MHz/T
+    fid  = fid_at_centre(core).astype(complex)   # its ppm axis below is at the centre
     sw   = float(core['sw'])
     sf   = float(core['sf'])          # MHz
     n    = int(core.get('n', len(fid)))
     name = str(core.get('name', 'unknown'))
 
     # Derived fields
-    Bo        = core.get('Bo') or (sf / 42.577)
+    Bo        = core.get('Bo') or (sf / gamma)
     txfrq     = sf * 1e6               # MHz → Hz
     dwelltime = 1.0 / sw
     stated    = core.get('linewidth')          # stated as None when the source has none
@@ -94,7 +93,7 @@ def write_fida_file(core, outpath):
         sw / 2 - sw / (2 * n),
         n
     )
-    ppm = -freq / (Bo * 42.577) + 4.65
+    ppm = -freq / (Bo * gamma) + centre
 
     # dims struct
     dims = {
@@ -132,11 +131,11 @@ def write_fida_file(core, outpath):
         'linewidth'     : linewidth,
         'Bo'            : Bo,
         'txfrq'         : txfrq,
-        'nucleus'       : '1H',
-        'gamma'         : PROTON_GAMMA,
+        'nucleus'       : nucleus,
+        'gamma'         : gamma * 1e6,         # Hz/T, as sim_readout writes 1H's
         't'             : t.reshape(-1, 1),
         'ppm'           : ppm.reshape(-1, 1),
-        'centerFreq'    : CENTRE,              # Osprey's fit_makeBasis takes 3.0 when none is stated
+        'centerFreq'    : centre,              # Osprey's fit_makeBasis takes 3.0 when none is stated
         'sz'            : np.array([n, 1], dtype=float),    # double, as MATLAB's size() is: integer
                                                             # arithmetic on it rounds FID-A's axes
         'te'            : te,
